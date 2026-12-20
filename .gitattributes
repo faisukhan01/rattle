@@ -1,0 +1,23 @@
+# Linguist overrides — teach GitHub's language statistics about this repo.
+#
+# Why this exists: Rattle shipped on 2026-12-17 and is not in Linguist's
+# languages.yml yet. Linguist ignores files whose language it does not know,
+# so src/main.rt contributed nothing to the Languages bar (and a repo of
+# prose + config files made the bar disappear entirely).
+#
+# Until Rattle gets an upstream Linguist grammar, we map .rt to Rust — the
+# closest grammar (Rattle's syntax is Rust-style) — purely for the language
+# bar and syntax highlighting. See the README note for details.
+*.rt              linguist-language=Rust
+
+# Keep the Bazel build files counted as Starlark.
+BUILD.bazel       linguist-language=Starlark
+MODULE.bazel      linguist-language=Starlark
+
+# The README banner is an asset, not source code.
+*.svg             linguist-generated
+
+# Normalize line endings for source files.
+*.rt text eol=lf
+*.md text eol=lf
+*.svg text eol=lf

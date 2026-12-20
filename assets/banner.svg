@@ -1,0 +1,57 @@
+<svg width="1280" height="420" viewBox="0 0 1280 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="rattle web-scraper banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#101a30"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="0.5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="title2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#94a3b8" opacity="0.10"/>
+    </pattern>
+    <clipPath id="round">
+      <rect width="1280" height="420" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1280" height="420" fill="url(#bg)"/>
+    <rect width="1280" height="420" fill="url(#dots)"/>
+    <rect x="0" y="0" width="1280" height="6" fill="url(#accent)"/>
+  </g>
+
+  <!-- left: wordmark -->
+  <text x="72" y="122" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="600" letter-spacing="3.5" fill="#7dd3fc">PROOF-CARRYING CODE · X86-64 NATIVE</text>
+  <text x="68" y="210" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="94" font-weight="800" letter-spacing="7" fill="#f8fafc">RATTLE</text>
+  <text x="70" y="286" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="62" font-weight="800" letter-spacing="5" fill="url(#title2)">WEB-SCRAPER</text>
+  <rect x="72" y="308" width="252" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="72" y="354" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="19" fill="#94a3b8">fetch · parse · report — verified down to machine code</text>
+  <text x="72" y="393" font-family="'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="14" fill="#64748b">single toolchain build · no glibc · Apache-2.0</text>
+
+  <!-- right: terminal card -->
+  <g font-family="'JetBrains Mono','Fira Code',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="15">
+    <rect x="720" y="84" width="488" height="270" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="720" y="84" width="488" height="40" rx="16" fill="#161b22"/>
+    <rect x="720" y="108" width="488" height="16" fill="#161b22"/>
+    <circle cx="748" cy="104" r="6.5" fill="#ff5f57"/>
+    <circle cx="770" cy="104" r="6.5" fill="#febc2e"/>
+    <circle cx="792" cy="104" r="6.5" fill="#28c840"/>
+    <text x="1186" y="109" text-anchor="end" font-size="13" fill="#8b949e">scraper — bazel</text>
+    <rect x="721" y="123" width="486" height="1" fill="#30363d"/>
+
+    <text x="744" y="158" fill="#e6edf3"><tspan fill="#7ee787">$</tspan> bazel run //:web_scraper -- http://example.com</text>
+    <text x="744" y="188" fill="#8b949e">GET / HTTP/1.0  <tspan fill="#3fb950" font-weight="bold">200 OK</tspan></text>
+    <text x="744" y="218"><tspan fill="#58a6ff">TITLE</tspan><tspan fill="#e6edf3" dx="14">Example Domain</tspan></text>
+    <text x="744" y="248"><tspan fill="#58a6ff">LINKS</tspan><tspan fill="#e6edf3" dx="14">1 found</tspan></text>
+    <text x="744" y="278" fill="#7ee787">   1. https://www.iana.org/domains/example</text>
+    <text x="744" y="316" fill="#7ee787">$</text>
+    <rect x="759" y="302" width="9" height="17" fill="#7ee787"/>
+  </g>
+</svg>
