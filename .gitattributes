@@ -9,20 +9,24 @@
 #
 # Until then: map .rt to Rust, the closest registered relative — Rattle's
 # syntax is Rust-style — so the language bar and syntax highlighting work.
+# Per Linguist's docs/overrides.md, .gitattributes drives BOTH the language
+# statistics and syntax highlighting, and the override applies even to
+# extensions Linguist does not know natively.
 
-*.rt              linguist-language=Rust
+*.rt            linguist-language=Rust
 
 # Bazel build files are written in Starlark (Bazel's Python-dialect build
 # language — nothing to do with Rattle). They are configuration, not source:
 # exclude them from the language bar so the stats reflect the actual Rattle
-# program. Syntax highlighting in the file view is kept either way.
+# program. Two independent exclusion gates so the stats cannot regress.
+# Syntax highlighting in the file view is kept either way.
 
-BUILD.bazel       -linguist-detectable
-MODULE.bazel      -linguist-detectable
-WORKSPACE.bazel   -linguist-detectable
-WORKSPACE         -linguist-detectable
-*.bzl             -linguist-detectable
-*.bazelrc         -linguist-detectable
+BUILD.bazel       linguist-vendored -linguist-detectable
+MODULE.bazel      linguist-vendored -linguist-detectable
+WORKSPACE.bazel   linguist-vendored -linguist-detectable
+WORKSPACE         linguist-vendored -linguist-detectable
+*.bzl             linguist-vendored -linguist-detectable
+*.bazelrc         linguist-vendored -linguist-detectable
 
 # Assets are not source code.
 *.svg             linguist-generated
