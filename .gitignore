@@ -1,0 +1,4 @@
+bazel-*
+user.bazelrc
+*.log
+.DS_Store

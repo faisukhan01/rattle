@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+//! rattle-scraper: a minimal HTTP web scraper in Rattle.
+//!
+//! Fetches a page over plain HTTP/1.0, then reports the status line, the
+//! `<title>` and every `href` link it can find. Run it with an URL:
+//!
+//! ```text
+//! bazel run //:web_scraper -- http://example.com
+//! ```
+//!
+//! The crate is written in the Rust dialect: Rattle proves it memory-safe
+//! (no undefined behavior), while ordinary checks such as bounds tests stay
+//! at run time, like in Rust. See the README for the honest list of limits.
+
+use std::env;
+use std::io::{self, Read, Write};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
+
+const DEFAULT_URL: &str = "http://example.com";
+const MAX_LINKS: usize = 20;
+
+/// A parsed `http://host[:port]/path` URL.
+struct Url {
+    host: String,
+    port: u16,
+    path: String,
+}
+
+/// What the scraper reports about one page.
+struct PageReport {
+    url: String,
+    status: String,
+    title: Option<String>,
+    links: Vec<String>,
+}
+
+fn main() {
+    let target = env::args().nth(1).unwrap_or(String::from(DEFAULT_URL));
+    println!("rattle-scraper: fetching {target}\n");
+    match run(&target) {
+        Ok(page) => print_report(&page),
+        Err(error) => println!("error: {error}"),
+    }
+}
+
+fn run(target: &str) -> io::Result<PageReport> {
+    let url = parse_url(target).ok_or_else(|| {
+        io::Error::other("URL must look like http://host[:port]/path (https is not supported yet)")
+    })?;
+    let response = fetch(&url)?;
+    let (headers, body) = split_response(&response);
+    let status = match headers.find('\n') {
+        Some(at) => String::from(&headers[..at]),
+        None => String::from(headers),
+    };
+    let links: Vec<String> = unique(
+        extract_links(body)
+            .iter()
+            .filter_map(|link| absolute(&url, link.as_str()))
+            .collect(),
+    );
+    Ok(PageReport {
+        url: String::from(target),
+        status,
+        title: extract_title(body),
+        links,
+    })
+}
+
+/// Splits an `http://` URL into host, port and path. HTTPS is not supported.
+fn parse_url(raw: &str) -> Option<Url> {
+    if !raw.starts_with("http://") {
+        return None;
+    }
+    let rest = &raw["http://".len()..];
+    let (authority, path) = match rest.find('/') {
+        Some(at) => (&rest[..at], &rest[at..]),
+        None => (rest, "/"),
+    };
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((host, port)) => (host, port.parse::<u16>().ok()?),
+        None => (authority, 80),
+    };
+    if host.is_empty() {
+        return None;
+    }
+    Some(Url {
+        host: String::from(host),
+        port,
+        path: String::from(path),
+    })
+}
+
+/// Resolves the host, then tries each address until one answers.
+fn fetch(url: &Url) -> io::Result<String> {
+    let mut last_error: Option<io::Error> = None;
+    for address in (url.host.as_str(), url.port).to_socket_addrs()? {
+        match fetch_from(address, url) {
+            Ok(body) => return Ok(body),
+            Err(error) => last_error = Some(error),
+        }
+    }
+    Err(last_error.unwrap_or_else(|| io::Error::other("could not resolve or connect to the host")))
+}
+
+/// One TCP connection: send an HTTP/1.0 GET, read the whole response.
+fn fetch_from(address: SocketAddr, url: &Url) -> io::Result<String> {
+    let mut stream = TcpStream::connect(address)?;
+    let path = url.path.as_str();
+    let host = url.host.as_str();
+    let request = format!(
+        "GET {path} HTTP/1.0\r\nHost: {host}\r\nUser-Agent: rattle-scraper/0.1\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes())?;
+    stream.flush()?;
+    let mut response = String::new();
+    stream.read_to_string(&mut response)?;
+    Ok(response)
+}
+
+/// Splits a response into headers and body at the first blank line.
+fn split_response(response: &str) -> (&str, &str) {
+    match response.find("\r\n\r\n") {
+        Some(at) => (&response[..at], &response[at + 4..]),
+        None => ("", response),
+    }
+}
+
+/// The text between `<title ...>` and `</title>`, if there is one.
+fn extract_title(html: &str) -> Option<String> {
+    let start = html.find("<title")?;
+    let after_open = html[start..].find('>')? + start + 1;
+    let end = html[after_open..].find("</title>")?;
+    let title = html[after_open..after_open + end].trim();
+    if title.is_empty() {
+        None
+    } else {
+        Some(String::from(title))
+    }
+}
+
+/// Every `href="..."` value, in document order.
+fn extract_links(html: &str) -> Vec<String> {
+    let mut links = Vec::new();
+    let mut rest = html;
+    while let Some(at) = rest.find("href=\"") {
+        let after = &rest[at + "href=\"".len()..];
+        match after.find('"') {
+            Some(end) => {
+                let link = &after[..end];
+                if !link.is_empty() {
+                    links.push(String::from(link));
+                }
+                rest = &after[end + 1..];
+            }
+            None => break,
+        }
+    }
+    links
+}
+
+/// Turns `/absolute` links into full URLs and drops everything else.
+fn absolute(url: &Url, link: &str) -> Option<String> {
+    if link.starts_with("http://") || link.starts_with("https://") {
+        return Some(String::from(link));
+    }
+    if link.starts_with('/') {
+        return Some(format!("http://{}:{}{}", url.host, url.port, link));
+    }
+    None // skips #fragments, mailto:, javascript: and relative paths
+}
+
+/// First occurrence wins.
+fn unique(links: Vec<String>) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    for link in links {
+        if !seen.contains(&link) {
+            seen.push(link);
+        }
+    }
+    seen
+}
+
+fn print_report(page: &PageReport) {
+    println!("URL:     {}", page.url);
+    println!("Status:  {}", page.status);
+    match &page.title {
+        Some(title) => println!("Title:   {title}"),
+        None => println!("Title:   (none found)"),
+    }
+    println!("Links:   {}\n", page.links.len());
+    for (index, link) in page.links.iter().take(MAX_LINKS).enumerate() {
+        println!("  {:>2}. {}", index + 1, link);
+    }
+    if page.links.len() > MAX_LINKS {
+        println!("  ... {} more", page.links.len() - MAX_LINKS);
+    }
+}

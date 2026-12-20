@@ -1,0 +1,19 @@
+# Standalone Bazel module for the Rattle web scraper.
+#
+# Mirrors the documented standalone setup in anthropics/rattle (rattle/tests/outside):
+# the "rattle" module is resolved from a local clone of the toolchain.
+#
+#   git clone https://github.com/anthropics/rattle.git ../anthropics-rattle
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../anthropics-rattle",
+)
+
+# Alternative: fetch the toolchain from GitHub instead of a local clone.
+# git_override(
+#     module_name = "rattle",
+#     remote = "https://github.com/anthropics/rattle.git",
+#     commit = "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+# )

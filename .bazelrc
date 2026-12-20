@@ -1,0 +1,2 @@
+# Optional local overrides, not committed (mirrors upstream tests/outside).
+try-import %workspace%/user.bazelrc
